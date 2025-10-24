@@ -1,0 +1,49 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8"/>
+  <title>Patient - Doctors</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="top">
+    <h2>Doctors</h2>
+    <button onclick="logout()">Logout</button>
+  </div>
+  <div id="list" class="grid"></div>
+
+<script>
+const api = '/api';
+const token = localStorage.getItem('token');
+
+if (!token) location.href = '/';
+
+async function load(){
+  const res = await fetch(api + '/doctor/list');
+  const doctors = await res.json();
+  const list = document.getElementById('list');
+  list.innerHTML = '';
+  doctors.forEach(d => {
+    list.innerHTML += `
+      <div class="card">
+        <img src="${d.profilePic || 'https://via.placeholder.com/100'}" />
+        <h3>${d.name || 'Doctor'}</h3>
+        <p>${d.specialization || 'General'}</p>
+        <button onclick="view('${d._id}')">View Slots</button>
+      </div>`;
+  });
+}
+
+function view(id){
+  location.href = '/doctor-details.html?id=' + id;
+}
+
+function logout(){
+  localStorage.clear();
+  location.href = '/';
+}
+
+load();
+</script>
+</body>
+</html>

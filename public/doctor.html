@@ -1,0 +1,89 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8"/>
+  <title>Doctor Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="top">
+    <h2>Doctor Dashboard</h2>
+    <button onclick="logout()">Logout</button>
+  </div>
+
+  <div class="card">
+    <h3>Update Profile</h3>
+    <input id="name" placeholder="Name">
+    <input id="spec" placeholder="Specialization">
+    <input id="pic" placeholder="Profile pic URL (or upload later)">
+    <button onclick="update()">Update</button>
+  </div>
+
+  <div class="card">
+    <h3>Add Slot</h3>
+    <input id="slot" placeholder="YYYY-MM-DD HH:MM">
+    <button onclick="addSlot()">Add Slot</button>
+    <p id="slotMsg"></p>
+  </div>
+
+  <div class="card">
+    <h3>My Bookings</h3>
+    <div id="bookings"></div>
+  </div>
+
+<script>
+const api = '/api';
+const token = localStorage.getItem('token');
+if (!token) location.href = '/';
+
+async function update(){
+  const name = document.getElementById('name').value;
+  const specialization = document.getElementById('spec').value;
+  const pic = document.getElementById('pic').value;
+  const body = { name, specialization };
+  // quick update using /doctor/update (multipart omitted — using fields that backend supports)
+  const res = await fetch(api + '/doctor/update', {
+    method: 'POST',
+    headers: {
+      'Authorization': 'Bearer ' + token,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify(body)
+  });
+  const j = await res.json();
+  if (res.ok) alert('Updated');
+  else alert(j.error || 'Error');
+}
+
+async function addSlot(){
+  const slot = document.getElementById('slot').value;
+  const res = await fetch(api + '/doctor/add-slot', {
+    method: 'POST',
+    headers: {
+      'Authorization': 'Bearer ' + token,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({ slot })
+  });
+  const j = await res.json();
+  document.getElementById('slotMsg').innerText = j.message || j.error;
+  loadBookings();
+}
+
+async function loadBookings(){
+  const res = await fetch(api + '/booking/my', {
+    headers: { 'Authorization': 'Bearer ' + token }
+  });
+  const j = await res.json();
+  const div = document.getElementById('bookings');
+  div.innerHTML = '';
+  j.forEach(b => {
+    div.innerHTML += `<div class="mini">${b.slot} - Patient: ${b.patientId?.name || 'N/A'}</div>`;
+  });
+}
+
+function logout(){ localStorage.clear(); location.href = '/'; }
+loadBookings();
+</script>
+</body>
+</html>

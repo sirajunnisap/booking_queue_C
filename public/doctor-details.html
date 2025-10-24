@@ -1,0 +1,65 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8"/>
+  <title>Doctor Slots</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="top">
+    <h2 id="docName">Doctor</h2>
+    <button onclick="back()">Back</button>
+  </div>
+
+  <div id="slots" class="grid"></div>
+
+<script>
+const api = '/api';
+const params = new URLSearchParams(window.location.search);
+const id = params.get('id');
+const token = localStorage.getItem('token');
+
+if (!token) location.href = '/';
+
+async function load(){
+  const res = await fetch(api + '/doctor/' + id);
+  const doc = await res.json();
+  document.getElementById('docName').innerText = doc.name || 'Doctor';
+  const slots = doc.slots || [];
+  const div = document.getElementById('slots');
+  if (slots.length === 0) div.innerHTML = '<p>No slots available</p>';
+  else {
+    div.innerHTML = '';
+    slots.forEach(s => {
+      div.innerHTML += `<div class="card">
+        <p>${s}</p>
+        <button onclick="book('${s}')">Book</button>
+      </div>`;
+    });
+  }
+}
+
+async function book(slot){
+  if (!confirm('Confirm booking for ' + slot + '?')) return;
+  const res = await fetch(api + '/booking/create', {
+    method: 'POST',
+    headers: {
+      'Authorization': 'Bearer ' + token,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({ doctorId: id, slot })
+  });
+  const j = await res.json();
+  if (res.ok) {
+    alert('Booked successfully!');
+    load(); // refresh slot list
+  } else {
+    alert(j.error || 'Error');
+  }
+}
+
+function back(){ location.href = '/patient.html'; }
+load();
+</script>
+</body>
+</html>
